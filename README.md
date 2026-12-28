@@ -235,6 +235,29 @@ http.Handle("/metrics", reporter.Handler())
 
 Metrics: `health_check_status`, `health_check_duration_milliseconds`, `health_check_executions_total`, `health_liveness`, `health_readiness`, `health_startup`.
 
+### slog
+
+The core module includes a structured reporter. Each update logs a `checks`
+group with the latest result for each check, including its status, probe
+flags and any error details. Probe changes are logged separately at info level.
+
+```go
+import (
+    "log/slog"
+    "os"
+
+    slogReporter "github.com/schigh/health/v2/reporter/slog"
+)
+
+// Inside your setup function:
+logger := slog.New(slog.NewJSONHandler(os.Stdout, nil))
+if err := mgr.AddReporter("logs", slogReporter.New(slogReporter.WithLogger(logger))); err != nil {
+    return err
+}
+```
+
+Use `slogReporter.New()` to log through `slog.Default()`.
+
 ### stdout
 
 Prints an ASCII table to stdout. Useful for local development.
@@ -336,7 +359,7 @@ CheckResult{Name, Status, Group, ComponentType, Duration, ...}
 Manager (evaluates fitness, tracks startup/liveness/readiness)
     │
     ▼
-Reporters (HTTP server, gRPC, stdout, test)
+Reporters (HTTP server, gRPC, slog, stdout, test)
     │
     ▼
 Kubernetes probes, monitoring, dashboards
